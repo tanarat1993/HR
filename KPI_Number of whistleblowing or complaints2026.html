@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KPI Number of whistleblowing or complaints 2026 (Secure)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Sarabun', sans-serif;
+            background-color: #f8fafc;
+        }
+
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 1000px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 45vh;
+            max-height: 400px;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+        }
+
+        .category-btn.active {
+            background-color: #10b981;
+            color: white;
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+        }
+
+        .tab-btn.active {
+            border-bottom: 3px solid #10b981;
+            color: #10b981;
+            font-weight: bold;
+        }
+
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+
+        .login-overlay {
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(4px);
+        }
+
+        /* Styling for Date Input */
+        input[type="date"] {
+            position: relative;
+            padding-right: 30px;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased">
+
+    <!-- Navigation -->
+    <nav class="bg-slate-900 text-white shadow-lg sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16 items-center">
+                <div class="flex items-center space-x-3">
+                    <span class="text-2xl">📊</span>
+                    <h1 class="font-bold text-lg hidden sm:block">KPI Number of whistleblowing or complaints 2026</h1>
+                </div>
+                <div class="flex space-x-4 items-center">
+                    <button onclick="switchTab('dashboard')" id="btn-tab-dashboard" class="tab-btn px-4 py-2 active">แดชบอร์ด</button>
+                    <button onclick="handleEntryTabClick()" id="btn-tab-entry" class="tab-btn px-4 py-2 flex items-center gap-2">
+                        <span id="lock-icon">🔒</span> กรอกข้อมูล
+                    </button>
+                    <div id="user-status" class="hidden ml-4 pl-4 border-l border-slate-700 items-center gap-3">
+                        <span class="text-xs text-slate-400">Admin</span>
+                        <button onclick="logout()" class="text-xs bg-slate-700 hover:bg-red-900 px-2 py-1 rounded transition-colors text-white">ออกระบบ</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+        <!-- Tab: Dashboard -->
+        <div id="view-dashboard" class="space-y-8 animate-in fade-in duration-500">
+            <section class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="glass-card rounded-2xl p-6 shadow-sm border-l-4 border-l-emerald-500">
+                    <h3 class="text-sm font-semibold text-slate-500 uppercase">ข้อร้องเรียนรวมปี 2026</h3>
+                    <div class="mt-2 flex items-baseline gap-2">
+                        <span class="text-5xl font-extrabold text-slate-800" id="total-val">0</span>
+                        <span class="text-lg text-slate-500">รายการ</span>
+                    </div>
+                </div>
+                <div class="glass-card rounded-2xl p-6 shadow-sm border-l-4 border-l-slate-300">
+                    <h3 class="text-sm font-semibold text-slate-500 uppercase">เป้าหมาย (Target)</h3>
+                    <div class="mt-2 flex items-baseline gap-2">
+                        <span class="text-5xl font-extrabold text-slate-400">0</span>
+                        <span class="text-lg text-slate-500">รายการ</span>
+                    </div>
+                </div>
+                <div id="status-card" class="rounded-2xl p-6 shadow-md flex items-center justify-center gap-4 text-white transition-all">
+                    <!-- Dynamic Status Text -->
+                </div>
+            </section>
+
+            <section class="grid grid-cols-1 lg:grid-cols-3 gap-8 pt-4">
+                <div class="lg:col-span-1 space-y-2 overflow-y-auto max-h-[500px] pr-2" id="cat-selector-list">
+                    <!-- Category Buttons -->
+                </div>
+                <div class="lg:col-span-2 glass-card rounded-2xl p-6 shadow-sm">
+                    <div class="mb-4">
+                        <h3 class="text-lg font-bold" id="main-chart-title">กำลังโหลด...</h3>
+                        <p class="text-xs text-slate-500" id="main-chart-sub"></p>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="mainChart"></canvas>
+                    </div>
+                    <div id="chart-legend-info" class="mt-4 p-3 bg-slate-50 rounded-lg text-[10px] text-slate-500 hidden">
+                        * กราฟสรุปแสดงข้อมูลแบบแท่งซ้อน (Stacked Bar) เพื่อเปรียบเทียบสัดส่วนของทุกหัวข้อในแต่ละเดือน
+                    </div>
+                </div>
+            </section>
+
+            <!-- เอกสารอ้างอิงและส่วนท้าย (Reference Section) -->
+            <section class="mt-12 space-y-4">
+                <div class="glass-card rounded-2xl p-6 shadow-sm border border-slate-200">
+                    <div class="flex items-center gap-2 mb-6 border-b pb-4">
+                        <span class="text-xl">📝</span>
+                        <h3 class="font-bold text-slate-800">ข้อมูลอ้างอิงเอกสาร</h3>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                        <div>
+                            <p class="text-[10px] uppercase font-bold text-slate-400 mb-1">ผู้จัดทำ (Prepared by)</p>
+                            <p class="text-sm font-semibold text-slate-700">Tanarat</p>
+                        </div>
+                        <div>
+                            <p class="text-[10px] uppercase font-bold text-slate-400 mb-1">วันที่จัดทำ (Prepared date)</p>
+                            <p class="text-sm font-semibold text-slate-700" id="display-prepared-date">-- ไม่ระบุ --</p>
+                        </div>
+                        <div>
+                            <p class="text-[10px] uppercase font-bold text-slate-400 mb-1">ตรวจสอบ/อนุมัติ (Checked/Approved)</p>
+                            <p class="text-sm font-semibold text-slate-700">Tanarat / Chanchai S. / Limm HC.</p>
+                        </div>
+                        <div>
+                            <p class="text-[10px] uppercase font-bold text-slate-400 mb-1">รหัสเอกสาร</p>
+                            <p class="text-xs inline-block px-2 py-1 bg-slate-100 rounded text-slate-600 font-mono">FM-QM-007 (Rev. A)</p>
+                        </div>
+                    </div>
+
+                    <div class="p-4 bg-slate-50 rounded-xl border border-slate-100">
+                        <div class="flex gap-3">
+                            <span class="text-emerald-500">✔️</span>
+                            <div>
+                                <p class="text-xs font-bold text-slate-700">การดำเนินการแก้ไข (Corrective Action):</p>
+                                <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+                                    ไม่พบปัญหา (Problem: if not achieve target) จึงไม่มีความจำเป็นต้องดำเนินการแก้ไขเพิ่มเติม อายุการจัดเก็บเอกสาร 2 ปี
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <p class="text-center text-[10px] text-slate-400 italic">Patterer Technical Parts Co., Ltd. - Quality Object & Report System</p>
+            </section>
+        </div>
+
+        <!-- Tab: Data Entry -->
+        <div id="view-entry" class="hidden space-y-6">
+            <div class="glass-card rounded-2xl p-6 shadow-sm border-t-4 border-t-indigo-500">
+                <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+                    <div class="space-y-1">
+                        <h2 class="text-xl font-bold flex items-center gap-2"><span>✍️</span> พื้นที่บันทึกข้อมูล</h2>
+                        <p class="text-xs text-slate-500">กรุณาระบุข้อมูลตัวเลขและวันที่จัดทำเอกสาร</p>
+                    </div>
+                    
+                    <div class="flex flex-col sm:flex-row gap-4 items-start sm:items-center">
+                        <div class="bg-indigo-50 p-3 rounded-xl border border-indigo-100">
+                            <label class="block text-[10px] font-bold text-indigo-400 uppercase mb-1">วันที่จัดทำ (Prepared Date)</label>
+                            <input type="date" id="input-prepared-date" 
+                                class="bg-transparent border-none outline-none font-bold text-indigo-700 text-sm focus:ring-0"
+                                onchange="savePreparedDate(this.value)">
+                        </div>
+                        <button onclick="resetAllData()" class="text-xs text-red-400 hover:text-red-600 flex items-center gap-1 h-fit py-2">
+                            <span>🗑️</span> ล้างข้อมูลทั้งหมด
+                        </button>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto rounded-xl border border-slate-200">
+                    <table class="w-full text-sm text-left border-collapse">
+                        <thead class="bg-slate-100 text-slate-600 uppercase text-[10px] text-center font-bold">
+                            <tr>
+                                <th class="p-3 border-b text-left min-w-[180px]">หมวดหมู่ \ เดือน</th>
+                                <script>
+                                    const mNames = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+                                    mNames.forEach(m => document.write(`<th class="p-3 border-b border-l">${m}</th>`));
+                                </script>
+                            </tr>
+                        </thead>
+                        <tbody id="entry-table-body">
+                            <!-- Dynamic Row Injection -->
+                        </tbody>
+                    </table>
+                </div>
+                <div class="mt-6 flex justify-between items-center">
+                    <div class="text-xs text-slate-400 italic font-light">ข้อมูลจะถูกบันทึกอัตโนมัติในเบราว์เซอร์นี้</div>
+                    <button onclick="switchTab('dashboard')" class="bg-indigo-600 text-white px-10 py-3 rounded-xl font-bold hover:bg-indigo-700 transition-all shadow-lg hover:shadow-indigo-200">
+                        ยืนยันและดูแดชบอร์ด
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Login Modal -->
+    <div id="login-modal" class="fixed inset-0 login-overlay z-[100] hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-8 w-full max-w-sm shadow-2xl animate-in zoom-in duration-300">
+            <div class="text-center mb-6">
+                <div class="inline-flex items-center justify-center w-16 h-16 bg-indigo-100 rounded-full text-3xl mb-4">🔐</div>
+                <h2 class="text-2xl font-bold text-slate-800">เข้าสู่ระบบ</h2>
+                <p class="text-sm text-slate-500 mt-1">ยืนยันตัวตนเพื่อแก้ไขข้อมูล</p>
+            </div>
+            <form onsubmit="handleLogin(event)" class="space-y-4">
+                <div>
+                    <input type="text" id="username" placeholder="Username (admin)" required class="w-full px-4 py-3 rounded-xl border border-slate-200 outline-none focus:ring-2 focus:ring-indigo-100">
+                </div>
+                <div>
+                    <input type="password" id="password" placeholder="Password (1234)" required class="w-full px-4 py-3 rounded-xl border border-slate-200 outline-none focus:ring-2 focus:ring-indigo-100">
+                </div>
+                <div id="login-error" class="text-red-500 text-xs text-center hidden">ข้อมูลไม่ถูกต้อง</div>
+                <div class="pt-2 flex gap-3">
+                    <button type="button" onclick="closeLogin()" class="flex-1 px-4 py-3 rounded-xl border font-bold">ยกเลิก</button>
+                    <button type="submit" class="flex-1 px-4 py-3 rounded-xl bg-indigo-600 text-white font-bold">ยืนยัน</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const APP_ID = 'kpi_2025_tracker_secure';
+        const DATE_KEY = APP_ID + '_prepared_date';
+
+        const categories = [
+            { id: 'summary', icon: '🌎', name: 'สรุปทุกหมวดหมู่', en: 'All Categories Overview', color: '#6366f1' },
+            { id: 'unlawful', icon: '⚖️', name: 'กฎหมาย', en: 'Unlawful acts', color: '#10b981' },
+            { id: 'regulations', icon: '📜', name: 'ระเบียบ', en: 'Regulations', color: '#3b82f6' },
+            { id: 'labor', icon: '👷', name: 'แรงงาน', en: 'Labor & Human Rights', color: '#f59e0b' },
+            { id: 'corruption', icon: '🚫', name: 'ทุจริต', en: 'Corruption', color: '#ef4444' },
+            { id: 'ethics', icon: '💼', name: 'จริยธรรม', en: 'Business Ethics', color: '#8b5cf6' },
+            { id: 'supplier', icon: '🤝', name: 'คู่ค้า', en: 'Supplier CoC', color: '#ec4899' },
+            { id: 'env', icon: '🌳', name: 'สิ่งแวดล้อม', en: 'Environmental', color: '#22c55e' },
+            { id: 'ohs', icon: '🦺', name: 'ปลอดภัย', en: 'OHS', color: '#06b6d4' }
+        ];
+
+        let state = {
+            activeCat: 'summary',
+            isLoggedIn: false,
+            data: {},
+            preparedDate: ''
+        };
+
+        // --- Date Handling ---
+
+        function initDate() {
+            const savedDate = localStorage.getItem(DATE_KEY);
+            if (savedDate) {
+                state.preparedDate = savedDate;
+                document.getElementById('input-prepared-date').value = savedDate;
+                updateDateDisplay(savedDate);
+            } else {
+                // Default to today if empty
+                const today = new Date().toISOString().split('T')[0];
+                state.preparedDate = today;
+                document.getElementById('input-prepared-date').value = today;
+                updateDateDisplay(today);
+            }
+        }
+
+        function savePreparedDate(val) {
+            state.preparedDate = val;
+            localStorage.setItem(DATE_KEY, val);
+            updateDateDisplay(val);
+        }
+
+        function updateDateDisplay(dateStr) {
+            if (!dateStr) {
+                document.getElementById('display-prepared-date').textContent = '-- ไม่ระบุ --';
+                return;
+            }
+            const date = new Date(dateStr);
+            const monthsTH = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+            const formatted = `${date.getDate()} ${monthsTH[date.getMonth()]} ${date.getFullYear() + 543}`;
+            document.getElementById('display-prepared-date').textContent = formatted;
+        }
+
+        // --- Auth & Navigation ---
+
+        function handleEntryTabClick() {
+            if (state.isLoggedIn) switchTab('entry');
+            else openLogin();
+        }
+
+        function openLogin() { 
+            document.getElementById('login-modal').classList.remove('hidden'); 
+            document.getElementById('username').focus();
+        }
+
+        function closeLogin() { document.getElementById('login-modal').classList.add('hidden'); }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            if (document.getElementById('username').value === 'admin' && document.getElementById('password').value === '1234') {
+                state.isLoggedIn = true;
+                updateAuthUI();
+                closeLogin();
+                switchTab('entry');
+            } else {
+                document.getElementById('login-error').classList.remove('hidden');
+            }
+        }
+
+        function logout() {
+            state.isLoggedIn = false;
+            updateAuthUI();
+            switchTab('dashboard');
+        }
+
+        function updateAuthUI() {
+            const userStatus = document.getElementById('user-status');
+            const lockIcon = document.getElementById('lock-icon');
+            if (state.isLoggedIn) {
+                userStatus.classList.replace('hidden', 'flex');
+                lockIcon.textContent = '🔓';
+            } else {
+                userStatus.classList.replace('flex', 'hidden');
+                lockIcon.textContent = '🔒';
+            }
+        }
+
+        // --- Data & Tables ---
+
+        function initData() {
+            const saved = localStorage.getItem(APP_ID);
+            if (saved) {
+                state.data = JSON.parse(saved);
+            } else {
+                categories.forEach(c => {
+                    if (c.id !== 'summary') state.data[c.id] = new Array(12).fill("");
+                });
+            }
+        }
+
+        function saveData() {
+            localStorage.setItem(APP_ID, JSON.stringify(state.data));
+            calculateTotals();
+        }
+
+        function calculateTotals() {
+            let total = 0;
+            Object.values(state.data).forEach(arr => {
+                total += arr.reduce((a, b) => a + (parseInt(b) || 0), 0);
+            });
+            document.getElementById('total-val').textContent = total;
+            
+            const card = document.getElementById('status-card');
+            if (total === 0) {
+                card.className = "rounded-2xl p-6 shadow-md flex items-center justify-center gap-4 bg-emerald-500 text-white";
+                card.innerHTML = `<span class="text-3xl">🎉</span> <div><h4 class="font-bold text-lg">บรรลุเป้าหมาย</h4><p class="text-xs opacity-90">ไม่มีเรื่องร้องเรียนในปีนี้</p></div>`;
+            } else {
+                card.className = "rounded-2xl p-6 shadow-md flex items-center justify-center gap-4 bg-amber-500 text-white";
+                card.innerHTML = `<span class="text-3xl">⚠️</span> <div><h4 class="font-bold text-lg text-white">พบข้อร้องเรียน</h4><p class="text-xs opacity-90 text-white">รวม ${total} รายการ</p></div>`;
+            }
+        }
+
+        function renderSelectors() {
+            const container = document.getElementById('cat-selector-list');
+            container.innerHTML = '';
+            categories.forEach(c => {
+                let totalCat = 0;
+                if (c.id === 'summary') {
+                    Object.values(state.data).forEach(arr => totalCat += arr.reduce((a, b) => a + (parseInt(b) || 0), 0));
+                } else {
+                    totalCat = state.data[c.id].reduce((a, b) => a + (parseInt(b) || 0), 0);
+                }
+
+                const btn = document.createElement('button');
+                btn.className = `category-btn w-full flex items-center justify-between p-4 rounded-xl border transition-all ${state.activeCat === c.id ? 'active' : 'bg-white hover:bg-slate-50'}`;
+                btn.onclick = () => { state.activeCat = c.id; renderSelectors(); updateChart(); };
+                btn.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <span class="text-xl">${c.icon}</span>
+                        <div class="text-left"><p class="text-sm font-bold">${c.name}</p><p class="text-[9px] opacity-60 uppercase">${c.en}</p></div>
+                    </div>
+                    <span class="text-xs font-bold px-2 py-1 rounded ${state.activeCat === c.id ? 'bg-white/20' : 'bg-black/10'}">${totalCat}</span>
+                `;
+                container.appendChild(btn);
+            });
+        }
+
+        function renderEntryTable() {
+            const tbody = document.getElementById('entry-table-body');
+            tbody.innerHTML = '';
+            categories.filter(c => c.id !== 'summary').forEach(c => {
+                const row = document.createElement('tr');
+                row.innerHTML = `<td class="p-3 border-b border-r font-bold bg-slate-50 text-slate-700 text-xs">${c.icon} ${c.name}</td>`;
+                state.data[c.id].forEach((val, idx) => {
+                    const displayVal = (val === 0 || val === "0" || val === "") ? "" : val;
+                    row.innerHTML += `
+                        <td class="p-0 border-b border-l">
+                            <input type="number" value="${displayVal}" placeholder="0"
+                                class="w-full text-center py-3 focus:bg-indigo-50 outline-none transition-colors border-none text-sm placeholder-slate-200"
+                                onchange="updateValue('${c.id}', ${idx}, this.value)"
+                            >
+                        </td>
+                    `;
+                });
+                tbody.appendChild(row);
+            });
+        }
+
+        let mainChart;
+        function updateChart() {
+            const ctx = document.getElementById('mainChart').getContext('2d');
+            const catInfo = categories.find(c => c.id === state.activeCat);
+            document.getElementById('main-chart-title').textContent = `${catInfo.icon} ${catInfo.name}`;
+            document.getElementById('main-chart-sub').textContent = catInfo.en;
+            
+            const legendInfo = document.getElementById('chart-legend-info');
+            let datasets = [];
+            let isStacked = (state.activeCat === 'summary');
+
+            if (isStacked) {
+                legendInfo.classList.remove('hidden');
+                datasets = categories.filter(c => c.id !== 'summary').map(c => ({
+                    label: c.name,
+                    data: state.data[c.id].map(v => parseInt(v) || 0),
+                    backgroundColor: c.color
+                }));
+            } else {
+                legendInfo.classList.add('hidden');
+                datasets = [{
+                    label: 'จำนวนเรื่อง',
+                    data: state.data[state.activeCat].map(v => parseInt(v) || 0),
+                    backgroundColor: catInfo.color,
+                    borderRadius: 4
+                }];
+            }
+
+            if (mainChart) mainChart.destroy();
+            mainChart = new Chart(ctx, {
+                type: 'bar',
+                data: { labels: mNames, datasets: datasets },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: { 
+                        y: { beginAtZero: true, stacked: isStacked, ticks: { stepSize: 1, font: { family: 'Sarabun' } } },
+                        x: { stacked: isStacked, ticks: { font: { family: 'Sarabun' } } }
+                    },
+                    plugins: {
+                        legend: { display: isStacked, position: 'bottom', labels: { boxWidth: 10, font: { family: 'Sarabun', size: 9 } } }
+                    }
+                }
+            });
+        }
+
+        function updateValue(catId, monthIdx, val) {
+            state.data[catId][monthIdx] = val === "" ? "" : parseInt(val);
+            saveData();
+        }
+
+        function switchTab(tab) {
+            document.getElementById('view-dashboard').classList.toggle('hidden', tab !== 'dashboard');
+            document.getElementById('view-entry').classList.toggle('hidden', tab !== 'entry');
+            document.getElementById('btn-tab-dashboard').classList.toggle('active', tab === 'dashboard');
+            document.getElementById('btn-tab-entry').classList.toggle('active', tab === 'entry');
+            if (tab === 'dashboard') { renderSelectors(); updateChart(); }
+            else { renderEntryTable(); }
+        }
+
+        function resetAllData() {
+            if(confirm('🚨 ยืนยันการล้างข้อมูลทั้งหมด?')) {
+                localStorage.removeItem(APP_ID);
+                localStorage.removeItem(DATE_KEY);
+                initData();
+                initDate();
+                renderEntryTable();
+                calculateTotals();
+                updateChart();
+            }
+        }
+
+        window.onload = () => {
+            initData();
+            initDate();
+            renderSelectors();
+            calculateTotals();
+            updateChart();
+            updateAuthUI();
+        };
+
+    </script>
+</body>
+</html>
+
